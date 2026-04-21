@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AQG — Automatic Question Generator</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Mono&family=DM+Sans&display=swap"
+    rel="stylesheet" />
+
+  <style>
+    :root {
+      --navy: #0D2B55;
+      --blue: #1565C0;
+      --accent: #00B0FF;
+      --bg: #F0F5FC;
+      --card: #fff;
+      --text: #1A1A2E;
+      --muted: #546E7A;
+      --border: #DCE8F8;
+      --ner: #1565C0;
+      --tfidf: #00897B;
+      --dep: #E65100;
+    }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      margin: 0;
+    }
+
+    .wrap {
+      max-width: 900px;
+      margin: auto;
+      padding: 40px 20px;
+    }
+
+    h1 {
+      font-family: 'DM Serif Display', serif;
+      color: var(--navy);
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 180px;
+      padding: 16px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      font-size: 14px;
+    }
+
+    button {
+      margin-top: 15px;
+      padding: 14px;
+      width: 100%;
+      background: var(--navy);
+      color: white;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+
+    .results {
+      margin-top: 30px;
+    }
+
+    .q-card {
+      background: var(--card);
+      padding: 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      margin-bottom: 10px;
+    }
+
+    .tag {
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 5px;
+      margin-top: 6px;
+      display: inline-block;
+    }
+
+    .NER {
+      background: #E3F2FD;
+      color: var(--ner);
+    }
+
+    .TF-IDF {
+      background: #E8F5E9;
+      color: var(--tfidf);
+    }
+
+    .DEP {
+      background: #FBE9E7;
+      color: var(--dep);
+    }
+
+    .stats {
+      display: flex;
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    .stat {
+      flex: 1;
+      background: var(--card);
+      padding: 10px;
+      text-align: center;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="wrap">
+
+    <h1>Automatic Question Generation</h1>
+
+    <textarea id="input" placeholder="Paste text..."></textarea>
+
+    <button onclick="generate()">Generate Questions</button>
+
+    <div class="stats">
+      <div class="stat">
+        <div id="total">0</div>
+        <small>Questions</small>
+      </div>
+      <div class="stat">
+        <div id="strategies">0</div>
+        <small>Strategies</small>
+      </div>
+    </div>
+
+    <div class="results" id="results"></div>
+
+  </div>
+
+  <script>
+
+    const API = "http://127.0.0.1:5000";
+
+    async function generate() {
+      const text = document.getElementById("input").value.trim();
+      if (!text) return alert("Paste something first");
+
+      const res = await fetch(API + "/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ passage: text })
+      });
+
+      const data = await res.json();
+      render(data);
+    }
+
+    function render(data) {
+      const container = document.getElementById("results");
+      container.innerHTML = "";
+
+      document.getElementById("total").innerText = data.questions.length;
+
+      const strategies = [...new Set(data.questions.map(q => q.strategy))];
+      document.getElementById("strategies").innerText = strategies.length;
+
+      data.questions.forEach((q, i) => {
+        const div = document.createElement("div");
+        div.className = "q-card";
+
+        div.innerHTML = `
+      <b>${i + 1}. ${q.question}</b>
+      <div class="tag ${q.strategy}">${q.strategy}</div>
+    `;
+
+        container.appendChild(div);
+      });
+    }
+
+  </script>
+
+</body>
+
+</html>
